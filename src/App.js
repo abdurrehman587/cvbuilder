@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import './App.css';
 import { SupabaseProvider } from './components/Supabase';
 import useAutoSave from './components/Supabase/useAutoSave';
-import { authService, supabase, cvCreditsService } from './components/Supabase/supabase';
+import { authService, supabase } from './components/Supabase/supabase';
+import { ensureToolAccess } from './utils/toolAccess';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
@@ -914,137 +915,6 @@ function App() {
     // Listen for authentication events from Login component
     window.addEventListener('userAuthenticated', handleAuth);
 
-    // Check for referral codes and process referrals
-    const checkReferralCode = async () => {
-      try {
-        // Check URL for referral parameter (both query string and hash)
-        const urlParams = new URLSearchParams(window.location.search);
-        let refCode = urlParams.get('ref');
-        
-        // Also check hash for referral code (in case it's in the hash)
-        if (!refCode) {
-          const hash = window.location.hash;
-          const hashParams = new URLSearchParams(hash.split('?')[1] || '');
-          refCode = hashParams.get('ref');
-        }
-        
-        // Check sessionStorage for pending referral (from OAuth redirect)
-        if (!refCode) {
-          refCode = sessionStorage.getItem('pendingReferral');
-        }
-        
-        if (!refCode) return;
-
-        console.log('Referral code found:', refCode);
-
-        // Get current user
-        const { authService, cvCreditsService } = await import('./components/Supabase/supabase');
-        const user = await authService.getCurrentUser();
-        
-        if (!user) {
-          // User not logged in yet - store referral code to process after login
-          console.log('User not authenticated, storing referral code for later');
-          sessionStorage.setItem('pendingReferral', refCode);
-          // Also store in localStorage as backup
-          localStorage.setItem('pendingReferral', refCode);
-          return;
-        }
-
-        console.log('User authenticated, processing referral. Visitor ID:', user.id);
-
-        // Decode referral code to get referrer user ID
-        try {
-          // Decode the referral code (base64 with URL-safe characters)
-          // Replace URL-safe characters back to base64 format
-          const base64Code = refCode.replace(/-/g, '+').replace(/_/g, '/');
-          // Add padding if needed
-          let paddedCode = base64Code;
-          while (paddedCode.length % 4) {
-            paddedCode += '=';
-          }
-          const referrerUserId = atob(paddedCode);
-          
-          console.log('Decoded referrer user ID:', referrerUserId);
-          console.log('Visitor user ID:', user.id);
-          
-          // Process referral
-          const result = await cvCreditsService.addCreditsForReferral(referrerUserId, user.id);
-          
-          console.log('Referral processing result:', result);
-          
-          if (result.success) {
-            if (result.isNewUser && result.visitorCredits !== null) {
-              console.log('✅ Referral credit added successfully! Both referrer and new user got 1 credit each.');
-              // Show notification if possible
-              if (window.showNotification) {
-                window.showNotification('🎉 Welcome! You earned 1 free credit for signing up via referral link!');
-              }
-            } else {
-              console.log('✅ Referral credit added successfully! Referrer got 1 credit.');
-              // Show notification if possible
-              if (window.showNotification) {
-                window.showNotification('Referral processed! The referrer earned 1 credit.');
-              }
-            }
-            // Clear pending referral
-            sessionStorage.removeItem('pendingReferral');
-            localStorage.removeItem('pendingReferral');
-          } else {
-            console.warn('Referral processing failed:', result.message);
-          }
-          
-          // Remove referral code from URL to prevent reprocessing
-          urlParams.delete('ref');
-          const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-          window.history.replaceState({}, '', newUrl);
-        } catch (decodeError) {
-          console.error('Error decoding referral code:', decodeError);
-          console.error('Referral code that failed:', refCode);
-        }
-      } catch (err) {
-        console.error('Error processing referral:', err);
-      }
-    };
-
-    // Check referral on initial load
-    checkReferralCode();
-
-    // Also check referral after authentication
-    const handleReferralAfterAuth = async () => {
-      console.log('User authenticated event received, checking for pending referral...');
-      // Check both sessionStorage and localStorage for pending referral
-      const pendingRef = sessionStorage.getItem('pendingReferral') || localStorage.getItem('pendingReferral');
-      if (pendingRef) {
-        console.log('Pending referral found, processing...');
-        sessionStorage.removeItem('pendingReferral');
-        localStorage.removeItem('pendingReferral');
-        // Wait a bit for auth to fully complete, then process
-        setTimeout(() => {
-          checkReferralCode();
-        }, 2000);
-      } else {
-        // Also check URL in case referral code is still there
-        checkReferralCode();
-      }
-    };
-    
-    window.addEventListener('userAuthenticated', handleReferralAfterAuth);
-    
-    // Also check on auth state change (for Supabase auth)
-    const checkReferralOnAuthChange = async () => {
-      const { authService } = await import('./components/Supabase/supabase');
-      const user = await authService.getCurrentUser();
-      if (user) {
-        // User is authenticated, check for referral
-        setTimeout(() => {
-          checkReferralCode();
-        }, 1000);
-      }
-    };
-    
-    // Check referral when auth state might have changed
-    setTimeout(checkReferralOnAuthChange, 3000);
-    
     // Listen for Facebook-style navigation events from LeftNavbar
     const handleSectionNavigation = (e) => {
       const section = e.detail;
@@ -1628,14 +1498,14 @@ function App() {
     try {
       const user = await authService.getCurrentUser();
       if (!user) {
-        alert('Please login to share and earn credits.');
+        alert('Please login to share the app.');
         return;
       }
 
       // Generate unique referral link for this user
       const referralCode = btoa(user.id).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
       const shareUrl = `${window.location.origin}?ref=${referralCode}`;
-      const shareText = 'Sign in the app and get free credits.';
+      const shareText = 'Create your CV with Get Glory.';
       const shareTitle = 'Get Glory - CV Builder';
 
       try {
@@ -1684,16 +1554,8 @@ function App() {
   // Handle download PDF (reserved for future use / passed to child components)
   const handleDownloadPDF = async () => { // eslint-disable-line no-unused-vars
     try {
-      // Check CV credits before allowing download
-      const user = await authService.getCurrentUser();
-      if (user) {
-        const canDownload = await cvCreditsService.canDownloadCV(user.id);
-        if (!canDownload) {
-          const credits = await cvCreditsService.getCredits(user.id);
-          alert(`You have no CV download credits remaining (${credits} credits). To get more CV Download Credits Contact Administrator : 0315-3338612`);
-          return;
-        }
-      }
+      const allowed = await ensureToolAccess();
+      if (!allowed) return;
 
       // Get formData from state or localStorage
       let dataForFileName = formData;
@@ -2734,9 +2596,9 @@ function App() {
                       cursor: 'pointer',
                       marginRight: '8px'
                     }}
-                    title="Share App & Get Free Credit"
+                    title="Share App"
                   >
-                    📤 Share App & Get Free Credit
+                    📤 Share App
                   </button>
                   <button 
                     onClick={handleBackToDashboard} 

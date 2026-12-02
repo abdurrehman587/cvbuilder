@@ -358,14 +358,14 @@ function PreviewPage({ formData, updateFormData, selectedTemplate, onTemplateSwi
     try {
       const user = await authService.getCurrentUser();
       if (!user) {
-        alert('Please login to share and earn credits.');
+        alert('Please login to share the app.');
         return;
       }
 
       // Generate unique referral link for this user
       const referralCode = btoa(user.id).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
       const shareUrl = `${window.location.origin}?ref=${referralCode}`;
-      const shareText = 'Sign in the app and get free credits.';
+      const shareText = 'Create your CV with Get Glory.';
       const shareTitle = 'Get Glory - CV Builder';
 
       try {
@@ -510,7 +510,7 @@ function PreviewPage({ formData, updateFormData, selectedTemplate, onTemplateSwi
         <button 
           className="preview-page-share-button"
           onClick={handleShareApp}
-          title="Share App & Get Free Credit"
+          title="Share App"
           style={{
             padding: '8px 16px',
             fontSize: '14px',
@@ -526,7 +526,7 @@ function PreviewPage({ formData, updateFormData, selectedTemplate, onTemplateSwi
             gap: '4px'
           }}
         >
-          📤 Share App & Get Free Credit
+          📤 Share App
         </button>
 
         {/* Download PDF Button */}

@@ -6,6 +6,8 @@ import {
   downloadBlob,
 } from './enhanceImage';
 import { expandPdfToPageItems, isAcceptedUploadFile, isPdfFile } from './pdfImport';
+import SubscriptionStatus from '../SubscriptionStatus/SubscriptionStatus';
+import { ensureToolAccess } from '../../utils/toolAccess';
 import './DocumentScanner.css';
 
 const FILE_INPUT_ACCEPT =
@@ -45,12 +47,17 @@ function DocumentScanner() {
   const isBusy = isProcessing || isImporting || isDownloading;
 
   const addFiles = useCallback(async (fileList) => {
-    const files = Array.from(fileList).filter(isAcceptedUploadFile);
+    // Copy before any await. Clearing the file input, or ending a drop event,
+    // empties the live FileList and the import would receive nothing.
+    const files = Array.from(fileList || []).filter(isAcceptedUploadFile);
 
     if (!files.length) {
       setError('Please upload JPG, PNG, WEBP, BMP images, or PDF files.');
       return;
     }
+
+    const allowed = await ensureToolAccess();
+    if (!allowed) return;
 
     setIsImporting(true);
     setError('');
@@ -137,6 +144,8 @@ function DocumentScanner() {
 
   const processAll = async () => {
     if (!items.length || isProcessing) return;
+    const allowed = await ensureToolAccess();
+    if (!allowed) return;
     setIsProcessing(true);
     setError('');
 
@@ -174,6 +183,8 @@ function DocumentScanner() {
   };
 
   const handleDownloadJpegs = async () => {
+    const allowed = await ensureToolAccess();
+    if (!allowed) return;
     const ready = items.filter((item) => item.status === 'done' && item.enhancedBlob);
     if (!ready.length) return;
     setIsDownloading(true);
@@ -188,6 +199,8 @@ function DocumentScanner() {
   };
 
   const handleDownloadPdf = async () => {
+    const allowed = await ensureToolAccess();
+    if (!allowed) return;
     const ready = items.filter((item) => item.status === 'done' && item.dataUrl);
     if (!ready.length) return;
     setIsDownloading(true);
@@ -201,8 +214,10 @@ function DocumentScanner() {
     }
   };
 
-  const handleDownloadSingle = (item) => {
+  const handleDownloadSingle = async (item) => {
     if (!item.enhancedBlob) return;
+    const allowed = await ensureToolAccess();
+    if (!allowed) return;
     const baseName = item.fileName.replace(/\.[^.]+$/, '') || 'document';
     downloadBlob(item.enhancedBlob, `${baseName}-enhanced.jpg`);
   };
@@ -265,6 +280,7 @@ function DocumentScanner() {
           </div>
         )}
       </div>
+      <SubscriptionStatus />
 
       {items.length === 0 ? (
         <div

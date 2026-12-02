@@ -3,7 +3,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { Capacitor } from '@capacitor/core';
 import FileDownload from '../../utils/fileDownload';
-import { cvCreditsService, authService } from '../Supabase/supabase';
+import { ensureToolAccess } from '../../utils/toolAccess';
 
 // PDF Generation Configuration
 const PDF_CONFIG = {
@@ -533,23 +533,12 @@ const generatePDF = async (formData = null) => {
 
   try {
     
-    // Check CV credits before allowing download
-    try {
-      const user = await authService.getCurrentUser();
-      if (user) {
-        const canDownload = await cvCreditsService.canDownloadCV(user.id);
-        if (!canDownload) {
-          const credits = await cvCreditsService.getCredits(user.id);
-          alert(`You have no CV download credits remaining (${credits} credits). To get more CV Download Credits Contact Administrator : 0315-3338612`);
-          updateButtonState('📄 Download PDF', false);
-          return;
-        }
-      }
-    } catch (creditError) {
-      console.error('Error checking CV credits:', creditError);
-      // Continue with download if credit check fails (for backward compatibility)
+    const allowed = await ensureToolAccess();
+    if (!allowed) {
+      updateButtonState('📄 Download PDF', false);
+      return;
     }
-    
+
     // Validate CV preview
     cvPreview = validateCVPreview();
     
@@ -632,26 +621,6 @@ const generatePDF = async (formData = null) => {
       // On web, use normal download
       pdf.save(fileName);
     }
-    
-    // Decrement credits after successful download
-    try {
-      const user = await authService.getCurrentUser();
-      if (user) {
-        const newCredits = await cvCreditsService.decrementCredits(user.id);
-        if (newCredits >= 0) {
-          // Dispatch event to update credits display in Header and Dashboard
-          window.dispatchEvent(new CustomEvent('cvCreditsUpdated'));
-          if (newCredits === 0) {
-            alert(`PDF downloaded successfully! You have no credits remaining. To get more CV Download Credits Contact Administrator : 0315-3338612`);
-          } else {
-          }
-        }
-      }
-    } catch (creditError) {
-      console.error('Error decrementing CV credits:', creditError);
-      // Don't block the download if credit decrement fails
-    }
-    
     
   } catch (error) {
     console.error('Error generating PDF:', error);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { supabase, useAuth, cvCreditsService, idCardCreditsService } from './index'
+import { supabase, useAuth } from './index'
+import { activateMonthlySubscription } from '../../utils/toolAccess'
 import './AdminPanel.css'
 
 const AdminPanel = ({ initialView = 'marketplace' }) => {
@@ -69,9 +70,17 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
       setLoading(true)
 
       // Load users from public.users (authoritative for profile + location fields)
-      const { data: users, error: usersError } = await supabase
+      let { data: users, error: usersError } = await supabase
         .from('users')
-        .select('id, email, full_name, avatar_url, is_admin, created_at, updated_at, cv_credits, id_card_credits, latitude, longitude, address, city, location_updated_at')
+        .select('id, email, full_name, avatar_url, is_admin, created_at, updated_at, subscription_ends_at, latitude, longitude, address, city, location_updated_at')
+
+      if (usersError && /subscription_ends_at/.test(usersError.message || '')) {
+        const fallback = await supabase
+          .from('users')
+          .select('id, email, full_name, avatar_url, is_admin, created_at, updated_at, latitude, longitude, address, city, location_updated_at')
+        users = fallback.data
+        usersError = fallback.error
+      }
 
       if (usersError) throw usersError
 
@@ -205,40 +214,35 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
     }
   }
 
-  // Add CV credits to a shopkeeper
-  const addCreditsToShopkeeper = async (userId, creditsToAdd) => {
-    const credits = parseInt(creditsToAdd)
-    if (isNaN(credits) || credits <= 0) {
-      alert('Please enter a valid number of credits (greater than 0)')
+  const activateSubscription = async (userId) => {
+    if (!window.confirm('Activate 1 month of CV download, ID card printing, and document scanning for this user?')) {
       return
     }
 
     try {
-      const newCredits = await cvCreditsService.addCredits(userId, credits)
-      loadAdminData() // Refresh data
-      alert(`Successfully added ${credits} CV credits. New total: ${newCredits} credits`)
+      const endsAt = await activateMonthlySubscription(userId)
+      await loadAdminData()
+      alert(`Monthly subscription active until ${new Date(endsAt).toLocaleString()}`)
     } catch (err) {
-      console.error('Error adding CV credits:', err)
-      alert('Error adding CV credits: ' + (err.message || 'Unknown error'))
+      console.error('Error activating subscription:', err)
+      alert('Could not activate the subscription. Run src/components/Supabase/subscription_system.sql in the Supabase SQL editor, then try again.\n\n' + (err.message || 'Unknown error'))
     }
   }
 
-  // Add ID Card credits to a user
-  const addIDCardCreditsToUser = async (userId, creditsToAdd) => {
-    const credits = parseInt(creditsToAdd)
-    if (isNaN(credits) || credits <= 0) {
-      alert('Please enter a valid number of credits (greater than 0)')
-      return
+  const subscriptionLabel = (account) => {
+    const now = Date.now()
+    if (account.is_admin) return { text: 'Admin', active: true }
+    const subscriptionEnd = account.subscription_ends_at ? new Date(account.subscription_ends_at) : null
+    if (subscriptionEnd && subscriptionEnd.getTime() > now) {
+      return { text: `Active until ${subscriptionEnd.toLocaleDateString()}`, active: true }
     }
-
-    try {
-      const newCredits = await idCardCreditsService.addCredits(userId, credits)
-      loadAdminData() // Refresh data
-      alert(`Successfully added ${credits} ID Card credits. New total: ${newCredits} credits`)
-    } catch (err) {
-      console.error('Error adding ID Card credits:', err)
-      alert('Error adding ID Card credits: ' + (err.message || 'Unknown error'))
+    const createdAt = account.created_at ? new Date(account.created_at) : null
+    const trialEnd = createdAt ? new Date(createdAt.getTime() + 7 * 24 * 60 * 60 * 1000) : null
+    if (trialEnd && trialEnd.getTime() > now) {
+      const days = Math.ceil((trialEnd.getTime() - now) / (24 * 60 * 60 * 1000))
+      return { text: `Trial, ${days} day${days === 1 ? '' : 's'} left`, active: true }
     }
+    return { text: 'Expired', active: false }
   }
 
   if (!user) {
@@ -375,8 +379,7 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
                 <th>Full Name</th>
                 <th>User Type</th>
                 <th>Location</th>
-                <th>CV Credits</th>
-                <th>ID Card Credits</th>
+                <th>Subscription</th>
                 <th>Created</th>
                 <th>Actions</th>
               </tr>
@@ -463,100 +466,25 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
                       )}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontWeight: '600', color: (user.cv_credits || 0) > 0 ? '#28a745' : '#dc3545' }}>
-                          {user.cv_credits || 0}
-                        </span>
-                        <input
-                          type="number"
-                          min="1"
-                          placeholder="Qty"
-                          data-user-id={user.id}
-                          data-credit-type="cv"
-                          style={{
-                            width: '50px',
-                            padding: '4px 6px',
-                            border: '1px solid #ddd',
-                            borderRadius: '4px',
-                            fontSize: '12px'
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              const credits = e.target.value
-                              if (credits) {
-                                addCreditsToShopkeeper(user.id, credits)
-                                e.target.value = ''
-                              }
-                            }
-                          }}
-                        />
-                        <button
-                          onClick={(e) => {
-                            const input = e.target.parentElement.querySelector('input[data-credit-type="cv"]')
-                            const credits = input?.value || prompt('Enter number of CV credits to add:')
-                            if (credits) {
-                              addCreditsToShopkeeper(user.id, credits)
-                              if (input) input.value = ''
-                            }
-                          }}
-                          className="toggle-admin-button"
-                          style={{ 
-                            padding: '4px 8px',
-                            fontSize: '11px'
-                          }}
-                          title="Add CV Credits"
-                        >
-                          Add
-                        </button>
-                      </div>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontWeight: '600', color: (user.id_card_credits || 0) > 0 ? '#28a745' : '#dc3545' }}>
-                          {user.id_card_credits || 0}
-                        </span>
-                        <input
-                          type="number"
-                          min="1"
-                          placeholder="Qty"
-                          data-user-id={user.id}
-                          data-credit-type="idcard"
-                          style={{
-                            width: '50px',
-                            padding: '4px 6px',
-                            border: '1px solid #ddd',
-                            borderRadius: '4px',
-                            fontSize: '12px'
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              const credits = e.target.value
-                              if (credits) {
-                                addIDCardCreditsToUser(user.id, credits)
-                                e.target.value = ''
-                              }
-                            }
-                          }}
-                        />
-                        <button
-                          onClick={(e) => {
-                            const input = e.target.parentElement.querySelector('input[data-credit-type="idcard"]')
-                            const credits = input?.value || prompt('Enter number of ID Card credits to add:')
-                            if (credits) {
-                              addIDCardCreditsToUser(user.id, credits)
-                              if (input) input.value = ''
-                            }
-                          }}
-                          className="toggle-admin-button"
-                          style={{ 
-                            padding: '4px 8px',
-                            fontSize: '11px'
-                          }}
-                          title="Add ID Card Credits"
-                        >
-                          Add
-                        </button>
-                      </div>
+                      {(() => {
+                        const status = subscriptionLabel(user)
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
+                            <span style={{ fontWeight: '600', color: status.active ? '#28a745' : '#dc3545' }}>
+                              {status.text}
+                            </span>
+                            <button
+                              type="button"
+                              className="toggle-admin-button"
+                              style={{ padding: '4px 8px', fontSize: '11px' }}
+                              onClick={() => activateSubscription(user.id)}
+                              title="Add 30 days of CV download, ID card printing, and document scanning"
+                            >
+                              Activate 1 month
+                            </button>
+                          </div>
+                        )
+                      })()}
                     </td>
                     <td>{new Date(user.created_at).toLocaleDateString()}</td>
                     <td>
