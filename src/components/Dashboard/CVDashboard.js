@@ -3,14 +3,20 @@ import './CVDashboard.css';
 import SearchCV from './SearchCV';
 import { setCurrentApp, setCVView } from '../../utils/routing';
 import SubscriptionStatus from '../SubscriptionStatus/SubscriptionStatus';
+import { extractCvText, parseCvText } from '../../utils/importCvFile';
+import { mergeParsedCv, parseCvWithAi } from '../../utils/parseCvWithAi';
 
 /**
  * Fresh CV Dashboard - Rebuilt from scratch
  * Simple, direct navigation using routing utilities
  * No complex state management
  */
-const CVDashboard = ({ onTemplateSelect, onLogout, onEditCV, onCreateNewCV }) => {
+const CVDashboard = ({ onTemplateSelect, onLogout, onEditCV, onCreateNewCV, onImportCV }) => {
   const [currentView, setCurrentView] = React.useState('dashboard');
+  const [importing, setImporting] = React.useState(false);
+  const [importStatus, setImportStatus] = React.useState('');
+  const [importError, setImportError] = React.useState('');
+  const importInputRef = React.useRef(null);
 
   // Fresh handler for creating new CV
   const handleMakeNewCV = React.useCallback(() => {
@@ -31,6 +37,39 @@ const CVDashboard = ({ onTemplateSelect, onLogout, onEditCV, onCreateNewCV }) =>
   const handleSearchCV = React.useCallback(() => {
     setCurrentView('search-cv');
   }, []);
+
+  const handleImportClick = () => {
+    setImportError('');
+    importInputRef.current?.click();
+  };
+
+  const handleImportFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setImporting(true);
+    setImportStatus('Reading the file...');
+    setImportError('');
+    try {
+      const text = await extractCvText(file);
+      setImportStatus('AI is reading your CV...');
+      const rules = parseCvText(text);
+      const ai = await parseCvWithAi(text);
+      const imported = mergeParsedCv(ai, rules);
+      const hasContent = imported.name || imported.professionalSummary || imported.education.length || imported.experience.length || imported.skills.length;
+      if (!hasContent) {
+        setImportError('No CV details were found in that file. Use a text PDF or a .docx file, not a scanned image.');
+        return;
+      }
+      if (onImportCV) onImportCV(imported);
+    } catch (err) {
+      setImportError(err.message || 'Could not import that CV.');
+    } finally {
+      setImporting(false);
+      setImportStatus('');
+    }
+  };
 
   // Fresh handler for going back to dashboard
   const handleBackToDashboard = React.useCallback(() => {
@@ -119,7 +158,40 @@ const CVDashboard = ({ onTemplateSelect, onLogout, onEditCV, onCreateNewCV }) =>
           <h3>My Saved CVs</h3>
           <p>Find and edit your previously created CVs</p>
         </div>
+
+        <div
+          className="option-card"
+          onClick={importing ? undefined : handleImportClick}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              if (!importing) handleImportClick();
+            }
+          }}
+        >
+          <div className="option-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </div>
+          <h3>{importing ? importStatus : 'Import CV Data from PDF or Word'}</h3>
+          <p>AI reads an already built CV and fills the form</p>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onChange={handleImportFile}
+            style={{ display: 'none' }}
+          />
+        </div>
       </div>
+      {importError && (
+        <p className="cv-import-error">{importError}</p>
+      )}
     </div>
   );
 };

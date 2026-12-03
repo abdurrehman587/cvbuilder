@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { supabase, useAuth } from './index'
 import { activateMonthlySubscription } from '../../utils/toolAccess'
+import {
+  CV_PARSER_CORRECTIONS_LIMIT,
+  formatCvParserSettingsError,
+  loadCvParserCorrections,
+  saveCvParserCorrections,
+} from '../../utils/cvParserCorrections'
 import './AdminPanel.css'
 
 const AdminPanel = ({ initialView = 'marketplace' }) => {
@@ -14,6 +20,12 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
     totalUsers: 0
   })
   const [searchTerm, setSearchTerm] = useState('')
+  const [corrections, setCorrections] = useState('')
+  const [correctionsUpdatedAt, setCorrectionsUpdatedAt] = useState(null)
+  const [correctionsLoading, setCorrectionsLoading] = useState(false)
+  const [correctionsSaving, setCorrectionsSaving] = useState(false)
+  const [correctionsNotice, setCorrectionsNotice] = useState('')
+  const [correctionsError, setCorrectionsError] = useState('')
 
   const getLocationSummary = (u) => {
     const lat = typeof u?.latitude === 'number' ? u.latitude : null
@@ -154,6 +166,46 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
       loadAdminData()
     }
   }, [isAdmin, loadAdminData])
+
+  useEffect(() => {
+    if (!isAdmin) return undefined
+
+    let cancelled = false
+    const loadCorrections = async () => {
+      setCorrectionsLoading(true)
+      setCorrectionsError('')
+      const result = await loadCvParserCorrections()
+      if (cancelled) return
+      if (result.error) {
+        setCorrectionsError(formatCvParserSettingsError(result.error))
+      } else {
+        setCorrections(result.corrections)
+        setCorrectionsUpdatedAt(result.updatedAt)
+      }
+      setCorrectionsLoading(false)
+    }
+
+    loadCorrections()
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin])
+
+  const saveCorrections = async () => {
+    setCorrectionsSaving(true)
+    setCorrectionsNotice('')
+    setCorrectionsError('')
+    try {
+      const saved = await saveCvParserCorrections(corrections, user?.id)
+      setCorrections(saved)
+      setCorrectionsUpdatedAt(new Date().toISOString())
+      setCorrectionsNotice('Saved. The next CV import will follow these corrections.')
+    } catch (err) {
+      setCorrectionsError(formatCvParserSettingsError(err))
+    } finally {
+      setCorrectionsSaving(false)
+    }
+  }
 
   // Delete user
   const deleteUser = async (userId) => {
@@ -317,6 +369,43 @@ const AdminPanel = ({ initialView = 'marketplace' }) => {
             Logout
           </button>
         </div>
+      </div>
+
+      <div className="admin-section cv-corrections">
+        <h2>CV import corrections</h2>
+        <p className="cv-corrections-help">
+          Write the mistakes the CV reader should stop making. These notes are sent with every PDF and Word import. Only an administrator can edit them.
+        </p>
+        <textarea
+          className="cv-corrections-input"
+          value={corrections}
+          onChange={(e) => {
+            setCorrections(e.target.value.slice(0, CV_PARSER_CORRECTIONS_LIMIT))
+            setCorrectionsNotice('')
+          }}
+          maxLength={CV_PARSER_CORRECTIONS_LIMIT}
+          disabled={correctionsLoading || correctionsSaving}
+          placeholder={'Example:\nMatric and B.Sc are degrees. The school or board name goes in the board field.\nA date range such as 03/2019 - Present is the job duration, not the job title.'}
+          aria-label="CV import corrections"
+        />
+        <div className="cv-corrections-actions">
+          <button
+            type="button"
+            className="cv-corrections-save"
+            onClick={saveCorrections}
+            disabled={correctionsLoading || correctionsSaving}
+          >
+            {correctionsSaving ? 'Saving...' : 'Save corrections'}
+          </button>
+          <span className="cv-corrections-meta">
+            {correctionsLoading
+              ? 'Loading saved corrections...'
+              : `${corrections.length}/${CV_PARSER_CORRECTIONS_LIMIT}`}
+            {correctionsUpdatedAt ? ` · Last saved ${new Date(correctionsUpdatedAt).toLocaleString()}` : ''}
+          </span>
+        </div>
+        {correctionsNotice ? <p className="cv-corrections-status">{correctionsNotice}</p> : null}
+        {correctionsError ? <p className="cv-corrections-status error">{correctionsError}</p> : null}
       </div>
 
       {/* Statistics */}

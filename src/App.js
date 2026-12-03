@@ -548,6 +548,54 @@ function App() {
     
   }, [createNewCV]);
 
+  const handleImportCV = React.useCallback((imported) => {
+    const newFormData = {
+      name: imported.name || '',
+      position: imported.position || '',
+      phone: imported.phone || '',
+      email: imported.email || '',
+      address: imported.address || imported.presentAddress || '',
+      presentAddress: imported.presentAddress || '',
+      permanentAddress: imported.permanentAddress || '',
+      profileImage: null,
+      showProfileImage: true,
+      professionalSummary: imported.professionalSummary || '',
+      education: imported.education || [],
+      experience: imported.experience || [],
+      skills: imported.skills?.length
+        ? imported.skills
+        : ['Communication Skills', 'Time Management', 'Problem Solving', 'Hardworking'],
+      certifications: imported.certifications || [],
+      languages: imported.languages?.length
+        ? imported.languages
+        : [{ name: 'English', level: '' }, { name: 'Urdu', level: '' }, { name: 'Punjabi', level: '' }],
+      hobbies: imported.hobbies || [],
+      references: imported.references || [],
+      otherInfo: imported.otherInfo || [],
+      customSection: imported.customSection || []
+    };
+
+    try {
+      localStorage.setItem('cvFormData', JSON.stringify(newFormData));
+    } catch (e) {
+      console.error('App.js - Error storing imported CV data:', e);
+    }
+
+    setFormData(newFormData);
+    setHasUnsavedChanges(true);
+    setAutoSaveStatus('');
+    setFormResetKey((prev) => prev + 1);
+    createNewCV();
+    setSelectedTemplate('template1');
+    setCurrentApp('cv-builder');
+    setCVView('cv-builder');
+    lastKnownAppRef.current = 'cv-builder';
+    startTransition(() => {
+      setSelectedApp('cv-builder');
+      setCurrentView('cv-builder');
+    });
+  }, [createNewCV]);
+
   // Duplicate current CV - creates a new record with same data for editing experience/education separately
   const handleDuplicateCV = React.useCallback(async () => {
     const result = await duplicateCV(formData, selectedTemplate);
@@ -2632,6 +2680,7 @@ function App() {
                 onLogout={handleLogout}
                 onEditCV={handleEditCV}
                 onCreateNewCV={handleMakeNewCV}
+                onImportCV={handleImportCV}
               />
             </Suspense>
       </>
@@ -3181,6 +3230,7 @@ function App() {
             onLogout={handleLogout}
             onEditCV={handleEditCV}
             onCreateNewCV={handleMakeNewCV}
+            onImportCV={handleImportCV}
           />
         </Suspense>
       </>
@@ -3682,6 +3732,7 @@ function App() {
             onLogout={handleLogout}
             onEditCV={handleEditCV}
             onCreateNewCV={handleMakeNewCV}
+            onImportCV={handleImportCV}
           />
         </Suspense>
       </>
@@ -3772,6 +3823,7 @@ function App() {
             onLogout={handleLogout}
             onEditCV={handleEditCV}
             onCreateNewCV={handleMakeNewCV}
+            onImportCV={handleImportCV}
           />
         </Suspense>
       </>

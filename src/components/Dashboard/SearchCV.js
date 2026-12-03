@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import './SearchCV.css';
 import { useCVs } from '../Supabase';
 import { cvService, supabase } from '../Supabase/supabase';
+import { cvEmail, cvMatchesSearchWords, cvPhone } from '../../utils/cvSearchText';
 
 const SearchCV = ({ onBack, onEditCV }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -53,16 +54,7 @@ const SearchCV = ({ onBack, onEditCV }) => {
     const words = normalizedTerm.split(/\s+/).filter(Boolean);
     if (words.length === 0) return allCVs;
 
-    return allCVs.filter((cv) => {
-      const name = (cv.name ?? '').toString().toLowerCase();
-      const title = (cv.title ?? '').toString().toLowerCase();
-      const company = (cv.company ?? '').toString().toLowerCase();
-      const phone = (cv.phone ?? cv.cv_data?.personal_info?.phone ?? '').toString().toLowerCase();
-      const email = (cv.email ?? cv.cv_data?.personal_info?.email ?? '').toString().toLowerCase();
-      const searchable = `${name} ${title} ${company} ${phone} ${email}`;
-
-      return words.every((word) => searchable.includes(word));
-    });
+    return allCVs.filter((cv) => cvMatchesSearchWords(cv, words));
   }, []);
 
   // Normalize term for case-insensitive behavior: cache and API always use lowercase
@@ -108,7 +100,7 @@ const SearchCV = ({ onBack, onEditCV }) => {
 
     const normalized = normalizedSearchTerm(term);
 
-    if (useClientSearch && cvs.length < 100) {
+    if (cvs.length > 0) {
       const results = performClientSearch(normalized, cvs);
       setSearchResults(results);
       return;
@@ -116,7 +108,7 @@ const SearchCV = ({ onBack, onEditCV }) => {
 
     const results = await performServerSearch(normalized);
     setSearchResults(results);
-  }, [cvs, useClientSearch, performClientSearch, performServerSearch]);
+  }, [cvs, performClientSearch, performServerSearch]);
 
   // Handle search input change with optimized debouncing
   const handleSearchChange = useCallback((e) => {
@@ -141,8 +133,8 @@ const SearchCV = ({ onBack, onEditCV }) => {
   const memoizedSearchResults = useMemo(() => {
     return searchResults.map((cv) => {
       // Phone and email are now directly accessible from the query
-      const phoneNumber = cv.phone || 'No phone number';
-      const email = cv.email || 'No email';
+      const phoneNumber = cvPhone(cv) || 'No phone number';
+      const email = cvEmail(cv) || 'No email';
       return {
         ...cv,
         phoneNumber,
@@ -275,7 +267,7 @@ const SearchCV = ({ onBack, onEditCV }) => {
           <div className="search-input-group">
             <input
               type="text"
-              placeholder="Search by name, title, or keywords..."
+              placeholder="Search by full name or mobile number..."
               value={searchTerm}
               onChange={handleSearchChange}
               className="search-input"
@@ -303,13 +295,14 @@ const SearchCV = ({ onBack, onEditCV }) => {
               }
               
               const user = userInfo[cv.user_id];
-              const phoneNumber = cv.phone || 'No phone';
-              const email = cv.email || 'No email';
+              const phoneNumber = cvPhone(cv) || 'No phone';
+              const email = cvEmail(cv) || 'No email';
+              const fullName = cv.name || 'Untitled CV';
               
               return (
                 <div key={cv.id} className={`cv-result-card ${loadingCV === cv.id ? 'loading' : ''}`} onClick={() => handleCVClick(cv)}>
                   <div className="cv-info">
-                    <h4>{cv.name}</h4>
+                    <h4 title={fullName}>{fullName}</h4>
                     <p className="cv-phone">{phoneNumber}</p>
                     <p className="cv-email">{email}</p>
                     {isAdmin && user && (

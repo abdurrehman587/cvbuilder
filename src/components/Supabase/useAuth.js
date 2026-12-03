@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSupabase } from './SupabaseProvider'
 import { supabase } from './supabase'
+import { cvMatchesSearchWords, phoneSearchPatterns } from '../../utils/cvSearchText'
 
 // Custom hook for authentication
 export const useAuth = () => {
@@ -69,9 +70,32 @@ export const useCVs = () => {
       const adminStatus = await checkAdminStatus()
       setIsAdmin(adminStatus)
       
-      let query = supabase
-        .from('cvs')
-        .select(`
+      const loadList = (columns) => {
+        let query = supabase
+          .from('cvs')
+          .select(columns)
+          .order('created_at', { ascending: false })
+
+        if (!adminStatus) {
+          query = query.eq('user_id', user.id)
+        }
+        return query
+      }
+
+      const listColumns = `
+          id,
+          name,
+          title,
+          company,
+          created_at,
+          updated_at,
+          phone:cv_data->personal_info->>phone,
+          email:cv_data->personal_info->>email,
+          user_id
+        `
+      let { data, error } = await loadList(listColumns)
+      if (error) {
+        const fallback = await loadList(`
           id,
           name,
           title,
@@ -82,14 +106,9 @@ export const useCVs = () => {
           cv_data->personal_info->email,
           user_id
         `)
-        .order('created_at', { ascending: false })
-      
-      // If admin, get all CVs; otherwise, get only user's CVs
-      if (!adminStatus) {
-        query = query.eq('user_id', user.id)
+        data = fallback.data
+        error = fallback.error
       }
-      
-      const { data, error } = await query
       
       if (error) {
         console.error('❌ Error fetching CVs:', error)
@@ -232,7 +251,17 @@ export const useCVs = () => {
       const orParts = words.flatMap((word) => {
         const escaped = escapeIlike(word)
         const pattern = `%${escaped}%`
-        return [`name.ilike.${pattern}`, `title.ilike.${pattern}`, `company.ilike.${pattern}`]
+        const parts = [
+          `name.ilike.${pattern}`,
+          `title.ilike.${pattern}`,
+          `company.ilike.${pattern}`,
+          `cv_data->personal_info->>phone.ilike.${pattern}`,
+          `cv_data->personal_info->>email.ilike.${pattern}`,
+        ]
+        phoneSearchPatterns(word).forEach((phonePattern) => {
+          parts.push(`cv_data->personal_info->>phone.ilike.${phonePattern}`)
+        })
+        return parts
       })
       const orClause = orParts.join(',')
 
@@ -245,8 +274,8 @@ export const useCVs = () => {
           company,
           created_at,
           updated_at,
-          cv_data->personal_info->phone,
-          cv_data->personal_info->email,
+          phone:cv_data->personal_info->>phone,
+          email:cv_data->personal_info->>email,
           user_id
         `)
         .or(orClause)
@@ -264,16 +293,7 @@ export const useCVs = () => {
       }
 
       const list = data || []
-      // Keep only CVs where every search word appears (case-insensitive) in name, title, company, phone, or email
-      return list.filter((cv) => {
-        const name = (cv.name ?? '').toString().toLowerCase()
-        const title = (cv.title ?? '').toString().toLowerCase()
-        const company = (cv.company ?? '').toString().toLowerCase()
-        const phone = (cv.phone ?? cv.cv_data?.personal_info?.phone ?? '').toString().toLowerCase()
-        const email = (cv.email ?? cv.cv_data?.personal_info?.email ?? '').toString().toLowerCase()
-        const searchable = `${name} ${title} ${company} ${phone} ${email}`
-        return words.every((word) => searchable.includes(word))
-      })
+      return list.filter((cv) => cvMatchesSearchWords(cv, words))
     } catch (err) {
       console.error('❌ Error in searchCVs:', err)
       setError(err.message)
