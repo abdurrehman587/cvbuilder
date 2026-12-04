@@ -73,6 +73,43 @@ const readJson = (text) => {
   return JSON.parse(cleaned.slice(start, end + 1));
 };
 
+const callOpenAI = async (apiKey, cvText, corrections) => {
+  const models = ['gpt-4.1-mini', 'gpt-4o-mini'];
+  let lastStatus = 0;
+
+  for (const model of models) {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        max_tokens: 4096,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: 'You extract CV data and reply with one JSON object only.' },
+          { role: 'user', content: buildCvParsePrompt(cvText, corrections) },
+        ],
+      }),
+    });
+    if (response.status === 404) continue;
+    if (!response.ok) {
+      lastStatus = response.status;
+      continue;
+    }
+    const payload = await response.json();
+    const text = payload.choices?.[0]?.message?.content || '';
+    return readJson(text);
+  }
+
+  const error = new Error(`AI request failed (${lastStatus || 'unknown'}).`);
+  error.status = lastStatus;
+  throw error;
+};
+
 const callGemini = async (apiKey, cvText, corrections) => {
   const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
   let lastStatus = 0;
@@ -107,15 +144,30 @@ const callGemini = async (apiKey, cvText, corrections) => {
   throw error;
 };
 
+const parseCv = async (cvText, corrections) => {
+  const openaiKey = process.env.OPENAI_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  if (!openaiKey && !geminiKey) {
+    const error = new Error('AI is not configured');
+    error.status = 503;
+    throw error;
+  }
+
+  if (openaiKey) {
+    try {
+      return await callOpenAI(openaiKey, cvText, corrections);
+    } catch (err) {
+      if (!geminiKey) throw err;
+      console.warn('OpenAI CV parse failed, using Gemini.');
+    }
+  }
+
+  return callGemini(geminiKey, cvText, corrections);
+};
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: 'AI is not configured' });
     return;
   }
 
@@ -130,9 +182,10 @@ module.exports = async function handler(req, res) {
   const corrections = stored.ok ? stored.corrections : fromClient;
 
   try {
-    const cv = await callGemini(apiKey, text, corrections);
+    const cv = await parseCv(text, corrections);
     res.status(200).json({ cv });
   } catch (err) {
-    res.status(502).json({ error: err.message || 'AI could not read this CV' });
+    const status = err.status === 503 ? 503 : 502;
+    res.status(status).json({ error: err.message || 'AI could not read this CV' });
   }
 };
