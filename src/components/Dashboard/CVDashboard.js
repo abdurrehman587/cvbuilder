@@ -3,7 +3,7 @@ import './CVDashboard.css';
 import SearchCV from './SearchCV';
 import { setCurrentApp, setCVView } from '../../utils/routing';
 import SubscriptionStatus from '../SubscriptionStatus/SubscriptionStatus';
-import { extractCvText, parseCvText } from '../../utils/importCvFile';
+import { extractCvContent, parseCvText } from '../../utils/importCvFile';
 import { mergeParsedCv, parseCvWithAi } from '../../utils/parseCvWithAi';
 
 /**
@@ -52,11 +52,15 @@ const CVDashboard = ({ onTemplateSelect, onLogout, onEditCV, onCreateNewCV, onIm
     setImportStatus('Reading the file...');
     setImportError('');
     try {
-      const text = await extractCvText(file);
+      const { text, profileImage } = await extractCvContent(file);
       setImportStatus('AI is reading your CV...');
       const rules = parseCvText(text);
       const ai = await parseCvWithAi(text);
       const imported = mergeParsedCv(ai, rules);
+      if (profileImage) {
+        imported.profileImage = profileImage;
+        imported.profileImageOriginal = profileImage;
+      }
       const hasContent = imported.name || imported.professionalSummary || imported.education.length || imported.experience.length || imported.skills.length;
       if (!hasContent) {
         setImportError('No CV details were found in that file. Use a text PDF or a .docx file, not a scanned image.');

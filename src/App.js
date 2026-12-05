@@ -557,7 +557,8 @@ function App() {
       address: imported.address || imported.presentAddress || '',
       presentAddress: imported.presentAddress || '',
       permanentAddress: imported.permanentAddress || '',
-      profileImage: null,
+      profileImage: imported.profileImage || null,
+      profileImageOriginal: imported.profileImageOriginal || imported.profileImage || null,
       showProfileImage: true,
       professionalSummary: imported.professionalSummary || '',
       education: imported.education || [],
@@ -578,7 +579,15 @@ function App() {
     try {
       localStorage.setItem('cvFormData', JSON.stringify(newFormData));
     } catch (e) {
-      console.error('App.js - Error storing imported CV data:', e);
+      try {
+        localStorage.setItem('cvFormData', JSON.stringify({
+          ...newFormData,
+          profileImage: null,
+          profileImageOriginal: null,
+        }));
+      } catch (storeError) {
+        console.error('App.js - Error storing imported CV data:', storeError);
+      }
     }
 
     setFormData(newFormData);
