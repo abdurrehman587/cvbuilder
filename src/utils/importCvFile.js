@@ -215,6 +215,32 @@ const parseExperience = (lines) => {
   }).filter((entry) => entry.jobTitle || entry.company || entry.jobDetails);
 };
 
+const parseCertifications = (lines) => {
+  const blocks = paragraphs(lines);
+  if (!blocks.length) {
+    return splitList(lines).map((heading) => ({ heading, details: '' }));
+  }
+
+  return blocks.map((block) => {
+    const entry = { heading: '', details: '' };
+    const details = [];
+    block.forEach((line, index) => {
+      const cleaned = line.replace(BULLET_RE, '');
+      if (index === 0 && !BULLET_RE.test(line)) {
+        entry.heading = cleaned;
+        return;
+      }
+      if (!entry.heading) {
+        entry.heading = cleaned;
+        return;
+      }
+      details.push(cleaned);
+    });
+    entry.details = details.join('\n');
+    return entry;
+  }).filter((entry) => entry.heading || entry.details);
+};
+
 const splitList = (lines) => {
   const items = [];
   lines.filter(Boolean).forEach((line) => {
@@ -248,7 +274,7 @@ export function parseCvText(rawText) {
   form.education = parseEducation(sections.education || []);
   form.experience = parseExperience(sections.experience || []);
   form.skills = splitList(sections.skills || []);
-  form.certifications = splitList(sections.certifications || []);
+  form.certifications = parseCertifications(sections.certifications || []);
   form.languages = parseLanguages(sections.languages || []);
   form.hobbies = splitList(sections.hobbies || []);
   const referenceText = (sections.references || []).filter(Boolean).join('\n');

@@ -4,6 +4,7 @@ import usePreviewHandler from './PreviewHandler2';
 import generatePDF from './pdf2';
 import { setCVView } from '../../utils/routing';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
+import { captureCertificationsFromDOM, certificationDetailLines, normalizeCertifications } from '../../utils/cvCertifications';
 import './Preview2.css';
 import './Preview2.mobile.css';
 
@@ -87,8 +88,7 @@ const getFormDataFromDOM = (existingFormData = null) => {
   const skillInputs = document.querySelectorAll('.skills-section input[type="text"]');
   data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
-  const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-  data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+  data.certifications = captureCertificationsFromDOM();
 
   // Get languages data
   const langInputs = document.querySelectorAll('.languages-section .language-input');
@@ -540,7 +540,7 @@ function Preview2({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
     education: Array.isArray(formData?.education) && formData.education.length > 0 ? formData.education : [],
     experience: Array.isArray(formData?.experience) && formData.experience.length > 0 ? formData.experience : [],
     skills: Array.isArray(formData?.skills) ? formData.skills.filter(skill => skill && skill.trim() !== '') : [],
-    certifications: Array.isArray(formData?.certifications) && formData.certifications.length > 0 ? formData.certifications.filter(cert => cert && cert.trim() !== '') : [],
+    certifications: normalizeCertifications(formData?.certifications),
     languages: Array.isArray(formData?.languages) && formData.languages.length > 0 ? formData.languages.filter(lang => {
       if (!lang) return false;
       if (typeof lang === 'string') {
@@ -769,9 +769,22 @@ function Preview2({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
           <div className="template2-cv-section">
             <h3 className="template2-section-heading">Certifications</h3>
             <div className="template2-section-content">
-              {displayData.certifications.map((cert, index) => (
-                <div key={index} className="template2-certification-badge">{cert}</div>
-              ))}
+              {displayData.certifications.map((cert, index) => {
+                const heading = cert.heading || '';
+                const lines = certificationDetailLines(cert.details);
+                return (
+                <div key={index} className="template2-certification-badge">
+                  {heading ? <div className="template2-certification-heading">{heading}</div> : null}
+                  {lines.length > 0 ? (
+                    <ul className="template2-certification-details-list">
+                      {lines.map((detail, detailIndex) => (
+                        <li key={detailIndex} className="template2-certification-detail-item">{detail}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+                );
+              })}
             </div>
           </div>
         )}

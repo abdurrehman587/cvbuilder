@@ -4,6 +4,7 @@ import usePreviewHandler from './PreviewHandler6';
 import generatePDF from './pdf6';
 import { setCVView } from '../../utils/routing';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
+import { captureCertificationsFromDOM, certificationDetailLines, normalizeCertifications } from '../../utils/cvCertifications';
 import './Preview6.css';
 
 // Function to capture all form data from DOM (similar to PreviewHandler5.getFormData)
@@ -87,8 +88,7 @@ const getFormDataFromDOM = (existingFormData = null) => {
   const skillInputs = document.querySelectorAll('.skills-section input[type="text"]');
   data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
-  const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-  data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+  data.certifications = captureCertificationsFromDOM();
 
   // Get languages data - now includes level
   const langInputs = document.querySelectorAll('.languages-section .language-input');
@@ -266,6 +266,8 @@ function Preview6({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
         e.target.classList.contains('language-level-input') ||
         e.target.classList.contains('skill-input') ||
         e.target.classList.contains('certification-input') ||
+        e.target.classList.contains('certification-heading-input') ||
+        e.target.classList.contains('certification-details-textarea') ||
         e.target.classList.contains('hobby-input') ||
         e.target.classList.contains('custom-detail-input') ||
         e.target.classList.contains('custom-section-subheading-input') ||
@@ -573,7 +575,7 @@ function Preview6({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
     education: Array.isArray(formData?.education) && formData.education.length > 0 ? formData.education : [],
     experience: Array.isArray(formData?.experience) && formData.experience.length > 0 ? formData.experience : [],
     skills: Array.isArray(formData?.skills) ? formData.skills.filter(skill => skill && skill.trim() !== '') : [],
-    certifications: Array.isArray(formData?.certifications) && formData.certifications.length > 0 ? formData.certifications.filter(cert => cert && cert.trim() !== '') : [],
+    certifications: normalizeCertifications(formData?.certifications),
     languages: Array.isArray(formData?.languages) && formData.languages.length > 0 ? formData.languages.filter(lang => {
       if (!lang) return false;
       if (typeof lang === 'string') {
@@ -777,11 +779,24 @@ function Preview6({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
             <h2 className="t6-fw-title">Certifications</h2>
             <span className="t6-fw-line" aria-hidden="true" />
           </div>
-          <ul className="t6-cert-list">
-            {displayData.certifications.map((cert, index) => (
-              <li key={index} className="t6-cert-item">{cert}</li>
-            ))}
-          </ul>
+          <div className="t6-cert-list">
+            {displayData.certifications.map((cert, index) => {
+              const heading = cert.heading || '';
+              const lines = certificationDetailLines(cert.details);
+              return (
+              <article key={index} className="t6-cert-item">
+                {heading ? <h3 className="t6-cert-heading">{heading}</h3> : null}
+                {lines.length > 0 ? (
+                  <ul className="t6-cert-details-list">
+                    {lines.map((detail, detailIndex) => (
+                      <li key={detailIndex}>{detail}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </article>
+              );
+            })}
+          </div>
         </section>
       ) : null}
 

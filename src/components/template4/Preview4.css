@@ -534,6 +534,28 @@ h3.template4-section-heading {
   margin: 0;
 }
 
+.template4-certification-heading {
+  font-weight: 700;
+}
+
+.template4-certification-item--detailed {
+  padding-left: 0;
+}
+
+.template4-certification-item--detailed::before {
+  content: none;
+}
+
+.template4-certification-details-list {
+  margin: 2px 0 6px 0;
+  padding-left: 16px;
+}
+
+.template4-certification-detail-item {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* ==================================================
    REFERENCES
 ================================================== */

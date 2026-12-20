@@ -3,6 +3,7 @@ import usePreviewHandler from './PreviewHandler4';
 import generatePDF from './pdf4';
 import { setCVView } from '../../utils/routing';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
+import { captureCertificationsFromDOM, certificationDetailLines, normalizeCertifications } from '../../utils/cvCertifications';
 import './Preview4.css';
 import './Preview4.mobile.css';
 
@@ -87,8 +88,7 @@ const getFormDataFromDOM = (existingFormData = null) => {
   const skillInputs = document.querySelectorAll('.skills-section input[type="text"]');
   data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
-  const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-  data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+  data.certifications = captureCertificationsFromDOM();
 
   // Get languages data - now includes level
   const langInputs = document.querySelectorAll('.languages-section .language-input');
@@ -555,7 +555,7 @@ function Preview4({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
     education: Array.isArray(formData?.education) && formData.education.length > 0 ? formData.education : [],
     experience: Array.isArray(formData?.experience) && formData.experience.length > 0 ? formData.experience : [],
     skills: Array.isArray(formData?.skills) ? formData.skills.filter(skill => skill && skill.trim() !== '') : [],
-    certifications: Array.isArray(formData?.certifications) && formData.certifications.length > 0 ? formData.certifications.filter(cert => cert && cert.trim() !== '') : [],
+    certifications: normalizeCertifications(formData?.certifications),
     languages: Array.isArray(formData?.languages) && formData.languages.length > 0 ? formData.languages.filter(lang => {
       if (!lang) return false;
       if (typeof lang === 'string') {
@@ -803,11 +803,22 @@ function Preview4({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
             <h3 className="template4-section-heading">Certifications</h3>
             <div className="template4-section-content">
               <div className="template4-certifications-content">
-                {displayData.certifications.map((cert, index) => (
-                  <div key={index} className="template4-certification-item">
-                    <p className="template4-certification-text">{cert}</p>
+                {displayData.certifications.map((cert, index) => {
+                  const heading = cert.heading || '';
+                  const lines = certificationDetailLines(cert.details);
+                  return (
+                  <div key={index} className={`template4-certification-item${lines.length ? ' template4-certification-item--detailed' : ''}`}>
+                    {heading ? <p className="template4-certification-text template4-certification-heading">{heading}</p> : null}
+                    {lines.length > 0 ? (
+                      <ul className="template4-certification-details-list">
+                        {lines.map((detail, detailIndex) => (
+                          <li key={detailIndex} className="template4-certification-detail-item">{detail}</li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

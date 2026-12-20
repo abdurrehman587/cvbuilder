@@ -1,4 +1,5 @@
 import { pickBoldPhrases } from './cvBold';
+import { normalizeCertifications } from './cvCertifications';
 
 export const toEducationArray = (source) => {
   if (source == null) return [];
@@ -176,6 +177,11 @@ export const mergePreviewFormData = (formData) => {
     skills: Array.isArray(formData.skills) && formData.skills.length > 0
       ? formData.skills
       : (stored.skills || []),
+    certifications: normalizeCertifications(
+      Array.isArray(formData.certifications) && formData.certifications.length > 0
+        ? formData.certifications
+        : (stored.certifications || [])
+    ),
     languages: Array.isArray(formData.languages) && formData.languages.length > 0
       ? formData.languages
       : (stored.languages || []),

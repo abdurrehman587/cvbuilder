@@ -1,6 +1,7 @@
 const PROMPT_RULES = `You extract structured CV data. Return only JSON, no markdown.
 Use empty strings or empty arrays when a value is not in the CV. Do not invent facts.
 Keep the original wording. Put job duties in jobDetails, one duty per line.
+Put each certification or course as an object with heading and details. Put extra certification notes in details, one point per line.
 Map schools, colleges, universities, and boards to education.board.
 Map grades, CGPA, GPA, marks, and percentages to education.marks.
 otherInfo labels must be exactly one of: Father's Name, Husband's Name, CNIC, Date of Birth, Marital Status, Religion.
@@ -18,7 +19,7 @@ JSON shape:
   "education": [{ "degree": "", "board": "", "year": "", "marks": "", "details": "" }],
   "experience": [{ "jobTitle": "", "company": "", "duration": "", "jobDetails": "" }],
   "skills": [],
-  "certifications": [],
+  "certifications": [{ "heading": "", "details": "" }],
   "languages": [{ "name": "", "level": "" }],
   "hobbies": [],
   "references": [],

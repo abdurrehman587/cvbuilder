@@ -2,6 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import useFormHandler from './FormHandler5';
 import ProfileImageAdjuster from '../ProfileImageAdjuster/ProfileImageAdjuster';
 import { presentAddressInputValue } from '../../utils/cvAddress';
+import {
+    emptyCertification,
+    ensureCertificationDetailBullets,
+    formatCertificationDetailsForInput,
+    handleCertificationDetailsKeyDown,
+    toCertificationFormEntry,
+} from '../../utils/cvCertifications';
 import './Form5.css';
 
 function resolveProfileImageUrl(profileImage) {
@@ -19,7 +26,6 @@ function Form({ formData, updateFormData, markAsChanged }) {
         toggleSection, 
         initializeForm, 
         addSkillInput, 
-        addCertificationInput, 
         addCustomInformation, 
         addLanguageInput,
         addHobbyInput, 
@@ -28,6 +34,7 @@ function Form({ formData, updateFormData, markAsChanged }) {
         addReferenceInput,
         moveExperience,
         moveEducation,
+        moveCertification,
         handleInputChange,
         handleReferenceChange,
         referenceText,
@@ -75,6 +82,10 @@ function Form({ formData, updateFormData, markAsChanged }) {
     }, []);
 
     const experienceList = formData.experience || [];
+    const certificationSource = Array.isArray(formData.certifications) ? formData.certifications : [];
+    const certificationList = certificationSource.length > 0
+        ? certificationSource.map(toCertificationFormEntry)
+        : [emptyCertification()];
 
     // Render counter for debugging
     const renderCountRef = useRef(0);
@@ -751,39 +762,108 @@ function Form({ formData, updateFormData, markAsChanged }) {
             <div id="certifications" className={`certifications-section ${activeSection === 'certifications' ? 'active' : ''}`}>
                 <h3 className="section-title" onClick={() => toggleSection('certifications')} >Certifications</h3>
 
-                {formData.certifications && formData.certifications.map((certification, index) => (
-                    <div key={index} className="certification-input-container input-group">
-                        <div className="certification-input-wrapper">
+                {certificationList.map((certification, index) => {
+                    const isPlaceholder = certificationSource.length === 0;
+                    const updateCertification = (field, value) => {
+                        const newCertifications = isPlaceholder
+                            ? [emptyCertification()]
+                            : certificationSource.map(toCertificationFormEntry);
+                        if (!newCertifications[index]) newCertifications[index] = emptyCertification();
+                        newCertifications[index] = { ...newCertifications[index], [field]: value };
+                        handleInputChange('certifications', newCertifications);
+                    };
+
+                    return (
+                    <div key={index} className="certification-group">
+                        {certificationSource.length > 1 && (
+                            <div className="certification-actions">
+                                <button
+                                    type="button"
+                                    className="move-certification-button move-certification-button--up"
+                                    disabled={index === 0}
+                                    onClick={() => moveCertification(index, 'up')}
+                                    title="Move up"
+                                    aria-label="Move certification up"
+                                >
+                                    <span className="move-certification-icon" aria-hidden="true">↑</span>
+                                    Move Up
+                                </button>
+                                <button
+                                    type="button"
+                                    className="move-certification-button move-certification-button--down"
+                                    disabled={index === certificationSource.length - 1}
+                                    onClick={() => moveCertification(index, 'down')}
+                                    title="Move down"
+                                    aria-label="Move certification down"
+                                >
+                                    <span className="move-certification-icon" aria-hidden="true">↓</span>
+                                    Move Down
+                                </button>
+                            </div>
+                        )}
+                        <div className="certification-heading-input-container input-group">
+                            <label htmlFor={`certification-heading-input-${index}`} className="certification-heading-label input-label">
+                                Certification Heading
+                            </label>
                             <input
-                                id={`certification-input-${index}`}
-                                className="certification-input styled-input"
+                                id={`certification-heading-input-${index}`}
+                                className="certification-heading-input certification-input styled-input"
                                 type="text"
-                                name="certification"
-                                placeholder="Enter a certification"
-                                value={certification}
-                                onChange={(e) => {
-                                    const newCertifications = [...(formData.certifications || [])];
-                                    newCertifications[index] = e.target.value;
-                                    handleInputChange('certifications', newCertifications);
-                                }}
+                                name="certificationHeading"
+                                placeholder="Enter certification or course name"
+                                value={certification.heading || ''}
+                                onChange={(e) => updateCertification('heading', e.target.value)}
                             />
-                            <button 
-                                type="button" 
-                                className="remove-certification-button"
-                                onClick={() => {
-                                    const newCertifications = [...(formData.certifications || [])];
-                                    newCertifications.splice(index, 1);
-                                    handleInputChange('certifications', newCertifications);
-                                }}
-                            >
-                                Remove
-                            </button>
                         </div>
+
+                        <div className="certification-details-input-container input-group">
+                            <label htmlFor={`certification-details-textarea-${index}`} className="certification-details-label input-label">
+                                Details
+                            </label>
+                            <textarea
+                                id={`certification-details-textarea-${index}`}
+                                className="certification-details-textarea styled-input"
+                                name="certificationDetails"
+                                placeholder="Enter details. Press Enter for a new bullet point"
+                                rows={3}
+                                value={formatCertificationDetailsForInput(certification.details || '')}
+                                onFocus={(e) => {
+                                    if (!e.target.value) updateCertification('details', '• ');
+                                }}
+                                onChange={(e) => updateCertification('details', ensureCertificationDetailBullets(e.target.value))}
+                                onKeyDown={(e) => handleCertificationDetailsKeyDown(e, (nextValue) => {
+                                    updateCertification('details', ensureCertificationDetailBullets(nextValue));
+                                })}
+                            />
+                        </div>
+
+                        {certificationSource.length > 1 && (
+                            <div className="remove-certification-container">
+                                <button
+                                    type="button"
+                                    className="remove-certification-button"
+                                    onClick={() => {
+                                        const newCertifications = certificationSource.map(toCertificationFormEntry);
+                                        newCertifications.splice(index, 1);
+                                        handleInputChange('certifications', newCertifications);
+                                    }}
+                                >
+                                    Remove Certification
+                                </button>
+                            </div>
+                        )}
                     </div>
-                ))}
+                    );
+                })}
 
                 <div className="add-certification-container">
-                    <button type="button" onClick={addCertificationInput} className="add-certification-button">
+                    <button type="button" onClick={() => {
+                        const newCertifications = certificationSource.length > 0
+                            ? certificationSource.map(toCertificationFormEntry)
+                            : [emptyCertification()];
+                        newCertifications.push(emptyCertification());
+                        handleInputChange('certifications', newCertifications);
+                    }} className="add-certification-button">
                         Add Certification
                     </button>
                 </div>

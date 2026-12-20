@@ -3,6 +3,7 @@ import { loadCvParserCorrections } from './cvParserCorrections';
 const PROMPT_RULES = `You extract structured CV data. Return only JSON, no markdown.
 Use empty strings or empty arrays when a value is not in the CV. Do not invent facts.
 Keep the original wording. Put job duties in jobDetails, one duty per line.
+Put each certification or course as an object with heading and details. Put extra certification notes in details, one point per line.
 Map schools, colleges, universities, and boards to education.board.
 Map grades, CGPA, GPA, marks, and percentages to education.marks.
 otherInfo labels must be exactly one of: Father's Name, Husband's Name, CNIC, Date of Birth, Marital Status, Religion.
@@ -20,7 +21,7 @@ JSON shape:
   "education": [{ "degree": "", "board": "", "year": "", "marks": "", "details": "" }],
   "experience": [{ "jobTitle": "", "company": "", "duration": "", "jobDetails": "" }],
   "skills": [],
-  "certifications": [],
+  "certifications": [{ "heading": "", "details": "" }],
   "languages": [{ "name": "", "level": "" }],
   "hobbies": [],
   "references": [],
@@ -103,7 +104,13 @@ export function sanitizeCvParse(raw) {
       jobDetails: asText(item?.jobDetails, 2000),
     })).filter((item) => item.jobTitle || item.company || item.jobDetails),
     skills: asList(source.skills, 40, 80),
-    certifications: asList(source.certifications, 20, 160),
+    certifications: (Array.isArray(source.certifications) ? source.certifications : []).slice(0, 20).map((item) => {
+      if (typeof item === 'string') return { heading: asText(item, 160), details: '' };
+      return {
+        heading: asText(item?.heading || item?.title || item?.name || item?.certification, 160),
+        details: asText(item?.details || item?.description, 800),
+      };
+    }).filter((item) => item.heading || item.details),
     languages: languages.slice(0, 12).map((item) => {
       if (typeof item === 'string') return { name: asText(item, 40), level: '' };
       return { name: asText(item?.name, 40), level: asText(item?.level, 40) };

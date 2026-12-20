@@ -362,6 +362,20 @@
   margin: 0;
 }
 
+.template2-certification-heading {
+  font-weight: 700;
+}
+
+.template2-certification-details-list {
+  margin: 2px 0 0 0;
+  padding-left: 16px;
+}
+
+.template2-certification-detail-item {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* ===== REFERENCE ITEMS ===== */
 .template2-reference-item {
   font-size: 13px;

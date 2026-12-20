@@ -1,4 +1,5 @@
 import React from 'react';
+import { certificationDetailLines, normalizeCertifications } from '../../utils/cvCertifications';
 
 function textLines(text) {
   return String(text || '')
@@ -118,9 +119,17 @@ export default function Template8Document({ displayData }) {
         </Section>
       ) : null}
 
-      {displayData.certifications && displayData.certifications.length > 0 ? (
+      {normalizeCertifications(displayData.certifications).length > 0 ? (
         <Section title="Certifications">
-          <BulletList items={displayData.certifications} />
+          {normalizeCertifications(displayData.certifications).map((cert, index) => {
+            const lines = certificationDetailLines(cert.details);
+            return (
+              <article key={index} className="t8-entry">
+                {cert.heading ? <RoleRow title={cert.heading} /> : null}
+                <BulletList items={lines} />
+              </article>
+            );
+          })}
         </Section>
       ) : null}
 

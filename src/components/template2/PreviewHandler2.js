@@ -1,6 +1,7 @@
 /* eslint-disable unicode-bom */
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
+import { captureCertificationsFromDOM } from '../../utils/cvCertifications';
 
 const usePreviewHandler = (passedFormData = null) => {
   const [formData, setFormData] = useState({
@@ -108,8 +109,7 @@ const usePreviewHandler = (passedFormData = null) => {
     data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
     // Get certifications data
-    const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-    data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+    data.certifications = captureCertificationsFromDOM();
 
     // Get languages data
     const langInputs = document.querySelectorAll('.languages-section .language-input');

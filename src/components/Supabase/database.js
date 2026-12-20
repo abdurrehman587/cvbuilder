@@ -1,4 +1,5 @@
 // Database schema and setup functions for Supabase
+import { normalizeCertifications } from '../../utils/cvCertifications';
 
 // SQL commands to create tables in Supabase
 export const createTables = `
@@ -284,7 +285,7 @@ export const dbHelpers = {
       education: data.education || [],
       experience: data.experience || [],
       skills: data.skills || [],
-      certifications: data.certifications || [],
+      certifications: normalizeCertifications(data.certifications || []),
       languages: data.languages || [],
       hobbies: data.hobbies || [],
       otherInfo: data.otherInfo || [],

@@ -326,6 +326,28 @@
   margin: 0 0 2px 0;
 }
 
+.template1-root .template1-certification-heading {
+  font-weight: 700;
+}
+
+.template1-root .template1-certification-item--detailed {
+  padding-left: 0;
+}
+
+.template1-root .template1-certification-item--detailed::before {
+  content: none;
+}
+
+.template1-root .template1-certification-details-list {
+  margin: 2px 0 6px 0;
+  padding-left: 16px;
+}
+
+.template1-root .template1-certification-detail-item {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* ==================================================
    OTHER INFORMATION GRID
 ================================================== */

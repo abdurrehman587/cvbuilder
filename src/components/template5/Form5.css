@@ -521,8 +521,11 @@
 .experience-section .experience-actions,
 .experience-section .add-experience-container,
 .experience-section .remove-experience-container,
+.certifications-section .certification-group,
+.certifications-section .certification-actions,
 .certifications-section .certification-input-container,
 .certifications-section .add-certification-container,
+.certifications-section .remove-certification-container,
 .skills-section .skill-input-container,
 .skills-section .add-skill-container,
 .other-information-section .father-name-input-container,
@@ -583,8 +586,11 @@
 .experience-section.active .experience-actions,
 .experience-section.active .add-experience-container,
 .experience-section.active .remove-experience-container,
+.certifications-section.active .certification-group,
+.certifications-section.active .certification-actions,
 .certifications-section.active .certification-input-container,
 .certifications-section.active .add-certification-container,
+.certifications-section.active .remove-certification-container,
 .skills-section.active .skill-input-container,
 .skills-section.active .add-skill-container,
 .other-information-section.active .father-name-input-container,
@@ -672,6 +678,83 @@
 
 .add-education-button:active {
   transform: translateY(0);
+}
+
+/* Certification Group Styling */
+.certification-group {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  border: 1px solid #dee2e6;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.certification-details-textarea {
+  min-height: 72px;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+
+.certification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.move-certification-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.35);
+  min-width: 108px;
+}
+
+.move-certification-icon {
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.move-certification-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.45);
+}
+
+.move-certification-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+}
+
+.move-certification-button:disabled {
+  background: linear-gradient(135deg, #ced4da 0%, #adb5bd 100%);
+  border-color: transparent;
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.remove-certification-container {
+  margin-top: 4px;
+  text-align: center;
 }
 
 /* Education Group Styling */

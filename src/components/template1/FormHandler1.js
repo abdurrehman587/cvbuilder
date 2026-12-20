@@ -196,7 +196,7 @@ const useFormHandler = (formData, updateFormData, markAsChanged) => {
     // Function to add new certification input
     const addCertificationInput = () => {
         const newCertifications = [...(formData.certifications || [])];
-        newCertifications.push('');
+        newCertifications.push({ heading: '', details: '' });
         updateFormData({ ...formData, certifications: newCertifications });
         markAsChanged();
     };

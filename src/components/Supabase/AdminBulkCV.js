@@ -167,7 +167,7 @@ const AdminBulkCV = () => {
             education: cvData.education.filter(item => item.trim()),
             experience: cvData.experience.filter(item => item.trim()),
             skills: cvData.skills.filter(item => item.trim()),
-            certifications: cvData.certifications.filter(item => item.trim()),
+            certifications: cvData.certifications.filter(item => (typeof item === 'string' ? item.trim() : (item?.heading || item?.details))),
             languages: cvData.languages.filter(item => item.trim()),
             hobbies: cvData.hobbies.filter(item => item.trim()),
             references: cvData.references.filter(item => item.trim())
@@ -205,7 +205,7 @@ const AdminBulkCV = () => {
             education: cvData.education.filter(item => item.trim()),
             experience: cvData.experience.filter(item => item.trim()),
             skills: cvData.skills.filter(item => item.trim()),
-            certifications: cvData.certifications.filter(item => item.trim()),
+            certifications: cvData.certifications.filter(item => (typeof item === 'string' ? item.trim() : (item?.heading || item?.details))),
             languages: cvData.languages.filter(item => item.trim()),
             hobbies: cvData.hobbies.filter(item => item.trim()),
             references: cvData.references.filter(item => item.trim())

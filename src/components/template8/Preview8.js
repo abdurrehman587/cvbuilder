@@ -5,6 +5,7 @@ import generatePDF from './pdf8';
 import { setCVView } from '../../utils/routing';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
 import { resolvePreviewEducation, readStoredFormData } from '../../utils/cvEducation';
+import { captureCertificationsFromDOM, normalizeCertifications } from '../../utils/cvCertifications';
 import Template8Document from './Template8Document';
 import './Preview8.css';
 
@@ -89,8 +90,7 @@ const getFormDataFromDOM = (existingFormData = null) => {
   const skillInputs = document.querySelectorAll('.skills-section input[type="text"]');
   data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
-  const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-  data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+  data.certifications = captureCertificationsFromDOM();
 
   // Get languages data - now includes level
   const langInputs = document.querySelectorAll('.languages-section .language-input');
@@ -300,6 +300,8 @@ function Preview8({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
         e.target.classList.contains('language-level-input') ||
         e.target.classList.contains('skill-input') ||
         e.target.classList.contains('certification-input') ||
+        e.target.classList.contains('certification-heading-input') ||
+        e.target.classList.contains('certification-details-textarea') ||
         e.target.classList.contains('hobby-input') ||
         e.target.classList.contains('custom-detail-input') ||
         e.target.classList.contains('custom-section-subheading-input') ||
@@ -607,7 +609,7 @@ function Preview8({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
     education: resolvedEducation,
     experience: Array.isArray(formData?.experience) && formData.experience.length > 0 ? formData.experience : [],
     skills: Array.isArray(formData?.skills) ? formData.skills.filter(skill => skill && skill.trim() !== '') : [],
-    certifications: Array.isArray(formData?.certifications) && formData.certifications.length > 0 ? formData.certifications.filter(cert => cert && cert.trim() !== '') : [],
+    certifications: normalizeCertifications(formData?.certifications),
     languages: Array.isArray(formData?.languages) && formData.languages.length > 0 ? formData.languages.filter(lang => {
       if (!lang) return false;
       if (typeof lang === 'string') {

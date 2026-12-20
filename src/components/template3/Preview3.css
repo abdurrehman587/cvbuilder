@@ -443,6 +443,28 @@ body {
   color: var(--cv3-dark);
 }
 
+.cv3-certification-heading {
+  font-weight: 700;
+}
+
+.cv3-certification-item--detailed {
+  padding-left: 0;
+}
+
+.cv3-certification-item--detailed::before {
+  content: none;
+}
+
+.cv3-certification-details-list {
+  margin: 2px 0 6px 0;
+  padding-left: 16px;
+}
+
+.cv3-certification-detail-item {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 /* ==================================================
    OTHER INFORMATION GRID - Table Style
 ================================================== */

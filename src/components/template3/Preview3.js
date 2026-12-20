@@ -3,6 +3,7 @@ import usePreviewHandler from './PreviewHandler3';
 import generatePDF from './pdf3';
 import { setCVView } from '../../utils/routing';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
+import { captureCertificationsFromDOM, certificationDetailLines, normalizeCertifications } from '../../utils/cvCertifications';
 import './Preview3.css';
 import './Preview3.mobile.css';
 
@@ -87,8 +88,7 @@ const getFormDataFromDOM = (existingFormData = null) => {
   const skillInputs = document.querySelectorAll('.skills-section input[type="text"]');
   data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
-  const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-  data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+  data.certifications = captureCertificationsFromDOM();
 
   // Get languages data
   const langInputs = document.querySelectorAll('.languages-section .language-input');
@@ -576,7 +576,7 @@ function Preview3({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
     education: Array.isArray(formData?.education) && formData.education.length > 0 ? formData.education : [],
     experience: Array.isArray(formData?.experience) && formData.experience.length > 0 ? formData.experience : [],
     skills: Array.isArray(formData?.skills) ? formData.skills.filter(skill => skill && skill.trim() !== '') : [],
-    certifications: Array.isArray(formData?.certifications) && formData.certifications.length > 0 ? formData.certifications.filter(cert => cert && cert.trim() !== '') : [],
+    certifications: normalizeCertifications(formData?.certifications),
     languages: Array.isArray(formData?.languages) && formData.languages.length > 0 ? formData.languages.filter(lang => {
       if (!lang) return false;
       if (typeof lang === 'string') {
@@ -809,11 +809,22 @@ function Preview3({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
             <h3 className="cv3-section-heading">Certifications</h3>
             <div className="cv3-section-content">
               <div className="cv3-certifications-content">
-                {displayData.certifications.map((cert, index) => (
-                  <div key={index} className="cv3-certification-item">
-                    <p className="cv3-certification-text">{cert}</p>
+                {displayData.certifications.map((cert, index) => {
+                  const heading = cert.heading || '';
+                  const lines = certificationDetailLines(cert.details);
+                  return (
+                  <div key={index} className={`cv3-certification-item${lines.length ? ' cv3-certification-item--detailed' : ''}`}>
+                    {heading ? <p className="cv3-certification-text cv3-certification-heading">{heading}</p> : null}
+                    {lines.length > 0 ? (
+                      <ul className="cv3-certification-details-list">
+                        {lines.map((detail, detailIndex) => (
+                          <li key={detailIndex} className="cv3-certification-detail-item">{detail}</li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

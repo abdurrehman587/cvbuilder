@@ -163,6 +163,14 @@ const useFormHandler = (formData, updateFormData, markAsChanged) => {
         handleInputChange('education', educations);
     };
 
+    const moveCertification = (index, direction) => {
+        const certifications = [...(formData.certifications || [])];
+        const swapIndex = direction === 'up' ? index - 1 : index + 1;
+        if (swapIndex < 0 || swapIndex >= certifications.length) return;
+        [certifications[index], certifications[swapIndex]] = [certifications[swapIndex], certifications[index]];
+        handleInputChange('certifications', certifications);
+    };
+
     // Function to add new experience group
     const addExperienceGroup = () => {
         const experienceSection = document.getElementById('experience');
@@ -208,7 +216,7 @@ const useFormHandler = (formData, updateFormData, markAsChanged) => {
     // Function to add new certification input
     const addCertificationInput = () => {
         const newCertifications = [...(formData.certifications || [])];
-        newCertifications.push('');
+        newCertifications.push({ heading: '', details: '' });
         updateFormData({ ...formData, certifications: newCertifications });
         markAsChanged();
     };
@@ -348,6 +356,7 @@ const useFormHandler = (formData, updateFormData, markAsChanged) => {
         addExperienceGroup,
         moveExperience,
         moveEducation,
+        moveCertification,
         addSkillInput,
         addCertificationInput,
         addCustomInformation,

@@ -5,6 +5,7 @@ import generatePDF from './pdf7';
 import { setCVView } from '../../utils/routing';
 import { getAddressLines, readAddressFieldsFromDom } from '../../utils/cvAddress';
 import { resolvePreviewEducation, readStoredFormData } from '../../utils/cvEducation';
+import { captureCertificationsFromDOM, certificationDetailLines, normalizeCertifications } from '../../utils/cvCertifications';
 import './Preview7.css';
 
 // Function to capture all form data from DOM (similar to PreviewHandler5.getFormData)
@@ -88,8 +89,7 @@ const getFormDataFromDOM = (existingFormData = null) => {
   const skillInputs = document.querySelectorAll('.skills-section input[type="text"]');
   data.skills = Array.from(skillInputs).map(input => input.value).filter(value => value.trim() !== '');
 
-  const certInputs = document.querySelectorAll('.certifications-section input[type="text"]');
-  data.certifications = Array.from(certInputs).map(input => input.value).filter(value => value.trim() !== '');
+  data.certifications = captureCertificationsFromDOM();
 
   // Get languages data - now includes level
   const langInputs = document.querySelectorAll('.languages-section .language-input');
@@ -299,6 +299,8 @@ function Preview7({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
         e.target.classList.contains('language-level-input') ||
         e.target.classList.contains('skill-input') ||
         e.target.classList.contains('certification-input') ||
+        e.target.classList.contains('certification-heading-input') ||
+        e.target.classList.contains('certification-details-textarea') ||
         e.target.classList.contains('hobby-input') ||
         e.target.classList.contains('custom-detail-input') ||
         e.target.classList.contains('custom-section-subheading-input') ||
@@ -606,7 +608,7 @@ function Preview7({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
     education: resolvedEducation,
     experience: Array.isArray(formData?.experience) && formData.experience.length > 0 ? formData.experience : [],
     skills: Array.isArray(formData?.skills) ? formData.skills.filter(skill => skill && skill.trim() !== '') : [],
-    certifications: Array.isArray(formData?.certifications) && formData.certifications.length > 0 ? formData.certifications.filter(cert => cert && cert.trim() !== '') : [],
+    certifications: normalizeCertifications(formData?.certifications),
     languages: Array.isArray(formData?.languages) && formData.languages.length > 0 ? formData.languages.filter(lang => {
       if (!lang) return false;
       if (typeof lang === 'string') {
@@ -871,11 +873,24 @@ function Preview7({ formData: propFormData, autoSaveStatus, hasUnsavedChanges, s
           {displayData.certifications && displayData.certifications.length > 0 ? (
             <section className="t7-main-block t7-cv-section">
               <h2 className="t7-section-heading">Certifications</h2>
-              <ul className="t7-cert-list">
-                {displayData.certifications.map((cert, index) => (
-                  <li key={index} className="t7-cert-item">{cert}</li>
-                ))}
-              </ul>
+              <div className="t7-cert-list">
+                {displayData.certifications.map((cert, index) => {
+                  const heading = cert.heading || '';
+                  const lines = certificationDetailLines(cert.details);
+                  return (
+                  <article key={index} className={`t7-cert-item${lines.length ? ' t7-cert-item--detailed' : ''}`}>
+                    {heading ? <div className="t7-cert-heading">{heading}</div> : null}
+                    {lines.length > 0 ? (
+                      <ul className="t7-cert-details-list">
+                        {lines.map((detail, detailIndex) => (
+                          <li key={detailIndex}>{detail}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
+                  );
+                })}
+              </div>
             </section>
           ) : null}
 
