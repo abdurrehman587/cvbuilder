@@ -113,12 +113,6 @@ export default function Template8Document({ displayData }) {
         </Section>
       ) : null}
 
-      {languages.length > 0 ? (
-        <Section title="Languages">
-          <BulletList items={languages} />
-        </Section>
-      ) : null}
-
       {normalizeCertifications(displayData.certifications).length > 0 ? (
         <Section title="Certifications">
           {normalizeCertifications(displayData.certifications).map((cert, index) => {
@@ -130,6 +124,12 @@ export default function Template8Document({ displayData }) {
               </article>
             );
           })}
+        </Section>
+      ) : null}
+
+      {languages.length > 0 ? (
+        <Section title="Languages">
+          <BulletList items={languages} />
         </Section>
       ) : null}
 
