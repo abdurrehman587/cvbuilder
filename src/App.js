@@ -45,7 +45,6 @@ const Preview8 = lazy(() => import('./components/template8/Preview8'));
 const IDCardPrintPage = lazy(() => import('./components/IDCardPrint/IDCardPrintPage'));
 const IDCardDashboard = lazy(() => import('./components/IDCardDashboard/IDCardDashboard'));
 const DocumentScanner = lazy(() => import('./components/DocumentScanner/DocumentScanner'));
-const PassportPhoto = lazy(() => import('./components/PassportPhoto/PassportPhoto'));
 const UserProfile = lazy(() => import('./components/UserProfile/UserProfile'));
 // const MarketplaceAdmin = lazy(() => import('./components/MarketplaceAdmin/MarketplaceAdmin')); // Not currently used
 const AdminDashboard = lazy(() => import('./components/Admin/AdminDashboard'));
@@ -1832,7 +1831,7 @@ function App() {
     }
   }
   
-  // Public routes: Document Scanner and Passport Photos (no login required)
+  // Public routes: Document Scanner (no login required)
   if (location.pathname === '/document-scanner') {
     return wrapWithTopNav(
       wrapWithNavbar(
@@ -1845,25 +1844,6 @@ function App() {
           <div className="document-scanner-content-wrapper">
             <Suspense fallback={<LoadingFallback />}>
               <DocumentScanner />
-            </Suspense>
-          </div>
-        </>
-      )
-    );
-  }
-
-  if (location.pathname === '/passport-photo') {
-    return wrapWithTopNav(
-      wrapWithNavbar(
-        <>
-          <Header
-            isAuthenticated={isAuthenticated}
-            onLogout={isAuthenticated ? handleLogout : undefined}
-            currentProduct="passport-photo"
-          />
-          <div className="passport-photo-content-wrapper">
-            <Suspense fallback={<LoadingFallback />}>
-              <PassportPhoto />
             </Suspense>
           </div>
         </>
@@ -2024,13 +2004,6 @@ function App() {
       sessionStorage.removeItem('navigateToDocumentScanner');
       localStorage.removeItem('navigateToDocumentScanner');
     }
-
-    if (pathname === '/passport-photo') {
-      routingApp = 'passport-photo';
-      localStorage.setItem('selectedApp', 'passport-photo');
-      sessionStorage.removeItem('navigateToPassportPhoto');
-      localStorage.removeItem('navigateToPassportPhoto');
-    }
     
     // Get current route from routing utility (reads from localStorage)
     // Only use this if pathname didn't force a routing decision
@@ -2045,8 +2018,7 @@ function App() {
       if (
         selectedProduct !== 'id-card-print' &&
         selectedProduct !== 'marketplace' &&
-        selectedProduct !== 'document-scanner' &&
-        selectedProduct !== 'passport-photo'
+        selectedProduct !== 'document-scanner'
       ) {
         return (
           <Suspense fallback={<LoadingFallback />}>
@@ -2102,8 +2074,6 @@ function App() {
     const isIDCardPrintPathname = pathname === '/id-card-print';
     const selectedAppIsDocumentScanner = localStorage.getItem('selectedApp') === 'document-scanner';
     const isDocumentScannerPathname = pathname === '/document-scanner';
-    const selectedAppIsPassportPhoto = localStorage.getItem('selectedApp') === 'passport-photo';
-    const isPassportPhotoPathname = pathname === '/passport-photo';
     
     // PRIORITY 0: Check for navigateToCVBuilder flag FIRST (before homepage check)
     // This ensures CV Builder is accessible when user clicks on it
@@ -2149,17 +2119,6 @@ function App() {
       if (navigateToDocumentScannerFlag) {
         sessionStorage.removeItem('navigateToDocumentScanner');
         localStorage.removeItem('navigateToDocumentScanner');
-      }
-    }
-
-    const navigateToPassportPhotoFlag = sessionStorage.getItem('navigateToPassportPhoto') === 'true' ||
-                                        localStorage.getItem('navigateToPassportPhoto') === 'true';
-    if (!routingApp && !isPassportPhotoPathname && (navigateToPassportPhotoFlag || selectedAppIsPassportPhoto)) {
-      routingApp = 'passport-photo';
-      localStorage.setItem('selectedApp', 'passport-photo');
-      if (navigateToPassportPhotoFlag) {
-        sessionStorage.removeItem('navigateToPassportPhoto');
-        localStorage.removeItem('navigateToPassportPhoto');
       }
     }
     
@@ -2814,28 +2773,6 @@ function App() {
         )
       );
     }
-
-    // ============================================
-    // PASSPORT PHOTO SECTION
-    // ============================================
-    if (routingApp === 'passport-photo') {
-      return wrapWithTopNav(
-        wrapWithNavbar(
-          <>
-            <Header
-              isAuthenticated={isAuthenticated}
-              onLogout={handleLogout}
-              currentProduct="passport-photo"
-            />
-            <div className="passport-photo-content-wrapper">
-              <Suspense fallback={<LoadingFallback />}>
-                <PassportPhoto />
-              </Suspense>
-            </div>
-          </>
-        )
-      );
-    }
   }
   
   // PRIORITY: Check if we should show CV Builder form/preview FIRST
@@ -2843,12 +2780,11 @@ function App() {
   // CRITICAL: Don't show CV form if user is on marketplace
   if (currentView === 'cv-builder' && isAuthenticated && !isLoading) {
     const selectedProduct = localStorage.getItem('selectedApp');
-    // Don't show CV form if user is on marketplace, id-card-print, document-scanner, or passport-photo
+    // Don't show CV form if user is on marketplace, id-card-print, or document-scanner
     if (
       selectedProduct !== 'id-card-print' &&
       selectedProduct !== 'marketplace' &&
-      selectedProduct !== 'document-scanner' &&
-      selectedProduct !== 'passport-photo'
+      selectedProduct !== 'document-scanner'
     ) {
       const renderFormAndPreview = () => {
         switch (selectedTemplate) {
@@ -3251,7 +3187,7 @@ function App() {
   // ABSOLUTE PRIORITY: If currentView is 'cv-builder', show it regardless of products page flags
   if (currentView === 'cv-builder' && isAuthenticated && !isLoading) {
     const selectedProduct = localStorage.getItem('selectedApp');
-    if (selectedProduct !== 'id-card-print' && selectedProduct !== 'document-scanner' && selectedProduct !== 'passport-photo') {
+    if (selectedProduct !== 'id-card-print' && selectedProduct !== 'document-scanner') {
     const renderFormAndPreview = () => {
       switch (selectedTemplate) {
         case 'template1':

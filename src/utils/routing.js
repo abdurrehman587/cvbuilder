@@ -6,12 +6,17 @@
 
 /**
  * Get the current app section from localStorage
- * Returns: 'marketplace', 'cv-builder', 'id-card-print', or null (for homepage)
+ * Returns: 'marketplace', 'cv-builder', 'id-card-print', 'document-scanner', or null (for homepage)
  * CRITICAL: Return null (not 'cv-builder') when empty to allow homepage to show
  */
+const VALID_APPS = ['marketplace', 'cv-builder', 'id-card-print', 'document-scanner'];
+
 export const getCurrentApp = () => {
   const app = localStorage.getItem('selectedApp');
-  return app || null; // Return null instead of defaulting to 'cv-builder'
+  if (!app || !VALID_APPS.includes(app)) {
+    return null; // Return null instead of defaulting to 'cv-builder'
+  }
+  return app;
 };
 
 /**
@@ -19,7 +24,7 @@ export const getCurrentApp = () => {
  * This is the ONLY place where selectedApp should be written
  */
 export const setCurrentApp = (app) => {
-  if (app && ['marketplace', 'cv-builder', 'id-card-print', 'document-scanner', 'passport-photo'].includes(app)) {
+  if (app && VALID_APPS.includes(app)) {
     const previousApp = localStorage.getItem('selectedApp');
     // If navigating away from ID Card Print, clear saved card designs
     if (previousApp === 'id-card-print' && app !== 'id-card-print') {
